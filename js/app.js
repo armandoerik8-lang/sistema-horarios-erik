@@ -1,4 +1,5 @@
 const DAYS_ES = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+const AREA_ORDER = ['Cocina China', 'Sushi', 'Lavado', 'Servicio', 'General'];
 
 const state = {
   session: null,
@@ -7,6 +8,7 @@ const state = {
   shifts: [],
   currentWeekId: null,
   viewMode: window.innerWidth >= 768 ? 'table' : 'cards',
+  selectedArea: 'Todas',
   editingShift: null
 };
 
@@ -51,6 +53,8 @@ const el = {
   addEmployeeForm: document.getElementById('addEmployeeForm'),
   empNameInput: document.getElementById('empNameInput'),
   empPosInput: document.getElementById('empPosInput'),
+  areaFilterBar: document.getElementById('areaFilterBar'),
+  empAreaInput: document.getElementById('empAreaInput'),
   employeesList: document.getElementById('employeesList'),
   notesModal: document.getElementById('notesModal'),
   notesForm: document.getElementById('notesForm'),
@@ -204,6 +208,34 @@ function getVisibleEmployees() {
   return state.employees.filter((e) => e.active || empWithShifts.has(e.id));
 }
 
+function getGroupedEmployees(visibleEmps) {
+  const groups = new Map();
+  AREA_ORDER.forEach((a) => groups.set(a, []));
+  visibleEmps.forEach((emp) => {
+    const area = (emp.area && emp.area.trim()) || 'General';
+    if (!groups.has(area)) groups.set(area, []);
+    groups.get(area).push(emp);
+  });
+  return Array.from(groups.entries())
+    .filter(([, list]) => list.length > 0)
+    .map(([area, list]) => ({ area, list }));
+}
+
+function renderAreaFilters(visibleEmps) {
+  const groups = getGroupedEmployees(visibleEmps);
+  if (groups.length <= 1) {
+    el.areaFilterBar.classList.add('hidden');
+    state.selectedArea = 'Todas';
+    return;
+  }
+  const areas = ['Todas', ...groups.map((g) => g.area)];
+  if (!areas.includes(state.selectedArea)) state.selectedArea = 'Todas';
+  el.areaFilterBar.innerHTML = areas
+    .map((a) => `<button type="button" class="filter-pill ${state.selectedArea === a ? 'active' : ''}" data-area="${esc(a)}">${esc(a)}</button>`)
+    .join('');
+  el.areaFilterBar.classList.remove('hidden');
+}
+
 function getShiftMap() {
   const map = new Map();
   state.shifts.forEach((s) => map.set(`${s.employee_id}_${s.day_index}`, s));
@@ -257,51 +289,47 @@ function renderSchedule() {
     return;
   }
 
-  // Render Tarjetas (Mobile-First)
-  el.scheduleCards.innerHTML = visibleEmps
-    .map((emp) => {
-      const rows = DAYS_ES.map((dayName, idx) => {
-        const dt = formatShortDate(addDays(activeWeek.start_date, idx));
-        const shift = shiftMap.get(`${emp.id}_${idx}`);
-        return `
-          <li class="day-row ${admin ? 'editable' : ''}" data-emp="${emp.id}" data-day="${idx}">
-            <span class="day-label">${dayName} <small>${dt}</small></span>
-            ${pillHtml(shift)}
-          </li>
-        `;
-      }).join('');
+  renderAreaFilters(visibleEmps);
+  el.scheduleCards.classList.remove('cards-grid');
+  const allGroups = getGroupedEmployees(visibleEmps);
+  const groupsToShow = state.selectedArea === 'Todas'
+    ? allGroups
+    : allGroups.filter((g) => g.area === state.selectedArea);
 
-      return `
-        <article class="emp-card">
-          <div class="emp-card-header">
-            <span class="emp-name">${esc(emp.name)}</span>
-            ${emp.position ? `<span class="emp-pos">${esc(emp.position)}</span>` : ''}
-          </div>
-          <ul class="day-list">${rows}</ul>
-        </article>
-      `;
+  el.scheduleCards.innerHTML = groupsToShow
+    .map(({ area, list }) => {
+      const cards = list.map((emp) => {
+        const rows = DAYS_ES.map((dayName, idx) => {
+          const dt = formatShortDate(addDays(activeWeek.start_date, idx));
+          const shift = shiftMap.get(`${emp.id}_${idx}`);
+          return `<li class="day-row ${admin ? 'editable' : ''}" data-emp="${emp.id}" data-day="${idx}"><span class="day-label">${dayName} <small>${dt}</small></span>${pillHtml(shift)}</li>`;
+        }).join('');
+        return `<article class="emp-card"><div class="emp-card-header"><span class="emp-name">${esc(emp.name)}</span>${emp.position ? `<span class="emp-pos">${esc(emp.position)}</span>` : ''}</div><ul class="day-list">${rows}</ul></article>`;
+      }).join('');
+      return `<section class="area-section"><h3 class="area-section-title">${esc(area)}</h3><div class="cards-grid">${cards}</div></section>`;
     })
     .join('');
 
-  // Render Tabla (Desktop + Impresión PDF)
   const headCells = DAYS_ES.map((d, idx) => {
     const dt = formatShortDate(addDays(activeWeek.start_date, idx));
     return `<th>${d}<br><small style="font-weight:400;color:#64748b">${dt}</small></th>`;
   }).join('');
-
   el.tableHead.innerHTML = `<tr><th>Empleado</th>${headCells}</tr>`;
 
-  el.tableBody.innerHTML = visibleEmps
-    .map((emp) => {
-      const cells = DAYS_ES.map((_, idx) => {
-        const shift = shiftMap.get(`${emp.id}_${idx}`);
-        return `<td class="${admin ? 'editable-cell' : ''}" data-emp="${emp.id}" data-day="${idx}">${pillHtml(shift)}</td>`;
+  el.tableBody.innerHTML = groupsToShow
+    .map(({ area, list }) => {
+      const divider = `<tr class="area-divider-row"><td colspan="8">${esc(area)}</td></tr>`;
+      const rows = list.map((emp) => {
+        const cells = DAYS_ES.map((_, idx) => {
+          const shift = shiftMap.get(`${emp.id}_${idx}`);
+          return `<td class="${admin ? 'editable-cell' : ''}" data-emp="${emp.id}" data-day="${idx}">${pillHtml(shift)}</td>`;
+        }).join('');
+        const posHtml = emp.position ? `<br><small style="color:#64748b">${esc(emp.position)}</small>` : '';
+        return `<tr><td><strong>${esc(emp.name)}</strong>${posHtml}</td>${cells}</tr>`;
       }).join('');
-      const posHtml = emp.position ? `<br><small style="color:#64748b">${esc(emp.position)}</small>` : '';
-      return `<tr><td><strong>${esc(emp.name)}</strong>${posHtml}</td>${cells}</tr>`;
+      return divider + rows;
     })
     .join('');
-
   updateViewToggleUI();
 }
 
@@ -376,25 +404,11 @@ function renderEmployeesModalList() {
     el.employeesList.innerHTML = '<li style="justify-content:center;color:#64748b">Sin empleados registrados</li>';
     return;
   }
-
-  el.employeesList.innerHTML = state.employees
-    .map(
-      (emp) => `
-      <li class="${emp.active ? '' : 'inactive'}">
-        <div>
-          <strong>${esc(emp.name)}</strong>
-          ${emp.position ? `<div style="font-size:0.78rem;color:#64748b">${esc(emp.position)}</div>` : ''}
-        </div>
-        <div class="emp-item-actions">
-          <button type="button" class="btn-sm btn-secondary" data-emp-toggle="${emp.id}">
-            ${emp.active ? 'Ocultar' : 'Activar'}
-          </button>
-          <button type="button" class="btn-sm btn-danger" data-emp-del="${emp.id}">✕</button>
-        </div>
-      </li>
-    `
-    )
-    .join('');
+  el.employeesList.innerHTML = state.employees.map((emp) => {
+    const empArea = emp.area || 'General';
+    const opts = AREA_ORDER.map((a) => `<option value="${a}" ${empArea === a ? 'selected' : ''}>${a}</option>`).join('');
+    return `<li class="${emp.active ? '' : 'inactive'}"><div><strong>${esc(emp.name)}</strong>${emp.position ? `<div style="font-size:0.78rem;color:#64748b">${esc(emp.position)}</div>` : ''}<select data-emp-area="${emp.id}" style="margin-top:4px;padding:3px 6px;border-radius:6px;border:1px solid #cbd5e1;font-size:0.78rem">${opts}</select></div><div class="emp-item-actions"><button type="button" class="btn-sm btn-secondary" data-emp-toggle="${emp.id}">${emp.active ? 'Ocultar' : 'Activar'}</button><button type="button" class="btn-sm btn-danger" data-emp-del="${emp.id}">✕</button></div></li>`;
+  }).join('');
 }
 
 function setupRealtime() {
@@ -439,6 +453,12 @@ function bindEvents() {
   });
 
   el.weekSelect.addEventListener('change', (e) => loadWeekShifts(e.target.value));
+  el.areaFilterBar.addEventListener('click', (e) => {
+    const btn = e.target.closest('.filter-pill');
+    if (!btn) return;
+    state.selectedArea = btn.dataset.area;
+    renderSchedule();
+  });
 
   el.authBtn.addEventListener('click', () => {
     if (isAdmin()) {
@@ -567,9 +587,11 @@ function bindEvents() {
     e.preventDefault();
     const name = el.empNameInput.value.trim();
     const position = el.empPosInput.value.trim();
+    const area = el.empAreaInput.value;
     if (!name) return;
 
     const { error } = await sb.from('employees').insert({
+      area,
       name,
       position,
       sort_order: state.employees.length
@@ -587,6 +609,14 @@ function bindEvents() {
     showToast('Empleado agregado');
   });
 
+  el.employeesList.addEventListener('change', async (e) => {
+    const areaId = e.target.dataset.empArea;
+    if (!areaId) return;
+    await sb.from('employees').update({ area: e.target.value }).eq('id', areaId);
+    await fetchWeeksAndEmployees();
+    renderSchedule();
+    showToast('Área actualizada');
+  });
   el.employeesList.addEventListener('click', async (e) => {
     const toggleId = e.target.dataset.empToggle;
     const delId = e.target.dataset.empDel;

@@ -43,6 +43,7 @@
       <button id="toggleViewBtn" class="btn-outline" type="button">Vista tabla</button>
     </div>
 
+    <div id="areaFilterBar" class="area-filters no-print hidden"></div>
     <div id="adminToolbar" class="admin-toolbar hidden no-print">
       <span class="admin-badge">Modo Admin</span>
       <div class="admin-actions">
@@ -162,6 +163,7 @@
       </div>
       <form id="addEmployeeForm" class="inline-form">
         <input type="text" id="empNameInput" required placeholder="Nombre completo">
+        <select id="empAreaInput" required><option value="Cocina China">Cocina China</option><option value="Sushi">Sushi</option><option value="Lavado">Lavado</option><option value="Servicio">Servicio</option><option value="General">General</option></select>
         <input type="text" id="empPosInput" placeholder="Cargo (opcional)">
         <button type="submit" class="btn-primary">Agregar</button>
       </form>
