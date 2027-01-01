@@ -212,7 +212,10 @@ async function fetchWeeksAndEmployees() {
   state.weeks = weeksRes.data || [];
   state.employees = empRes.data || [];
   if (setRes && !setRes.error && setRes.data && setRes.data.value) {
-    state.shiftCodes = { ...DEFAULT_CODES, ...setRes.data.value };
+    Object.keys(DEFAULT_CODES).forEach((k) => {
+      const v = setRes.data.value[k];
+      if (v && String(v).trim()) state.shiftCodes[k] = String(v).trim();
+    });
   }
 }
 
@@ -499,8 +502,10 @@ async function saveQuickShift(dayIndex, code, manualText) {
   const empId = state.editingEmpWeekId;
   if (!empId || !state.currentWeekId) return;
 
-  const shift_code = code || '';
-  const shift_label = code ? (state.shiftCodes[code] || '') : (manualText || '').trim();
+  const rawManual = (manualText || '').trim();
+  const autoCode = (!code && /^[ACLIP]$/i.test(rawManual)) ? rawManual.toUpperCase() : (code || '');
+  const shift_code = autoCode;
+  const shift_label = autoCode ? (state.shiftCodes[autoCode] || DEFAULT_CODES[autoCode] || '') : rawManual;
   let shift_type = 'normal';
   if (code === 'L' || /libre/i.test(shift_label)) shift_type = 'off';
   else if (code === 'I' || code === 'P' || /incapacidad|permiso|vacaciones/i.test(shift_label)) shift_type = 'special';
@@ -580,6 +585,9 @@ async function saveShift(label, type) {
   if (!employeeId) return;
 
   const cleanLabel = label.trim();
+  const autoCode = /^[ACLIP]$/i.test(cleanLabel) ? cleanLabel.toUpperCase() : '';
+  const finalLabel = autoCode ? (state.shiftCodes[autoCode] || DEFAULT_CODES[autoCode]) : cleanLabel;
+  const finalType = autoCode === 'L' ? 'off' : (autoCode === 'I' || autoCode === 'P') ? 'special' : (autoCode ? 'normal' : type);
   if (!cleanLabel) {
     await deleteCurrentShift();
     return;
@@ -589,9 +597,9 @@ async function saveShift(label, type) {
     week_id: state.currentWeekId,
     employee_id: employeeId,
     day_index: dayIndex,
-    shift_code: '',
-    shift_label: cleanLabel,
-    shift_type: type,
+    shift_code: autoCode,
+    shift_label: finalLabel,
+    shift_type: finalType,
     updated_at: new Date().toISOString()
   }, { onConflict: 'week_id,employee_id,day_index' });
 

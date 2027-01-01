@@ -1,4 +1,4 @@
-const CACHE_NAME = 'horarios-erik-v2';
+const CACHE_NAME = 'horarios-erik-v3';
 const ASSETS = [
   './',
   './index.html',
