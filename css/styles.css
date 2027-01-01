@@ -843,3 +843,279 @@ button {
 .emp-tint-1 { background: #f4ccb4 !important; color: #0f172a; }
 .emp-tint-2 { background: #b4d9f0 !important; color: #0f172a; }
 .emp-tint-3 { background: #a9d26b !important; color: #0f172a; }
+
+/* Códigos rápidos A/C/L/I/P y alertas */
+.shift-incapacidad {
+  background: #f3b8d8;
+  color: #4a044e;
+}
+
+.shift-permiso {
+  background: #fde68a;
+  color: #78350f;
+}
+
+.excel-code-tag {
+  display: inline-block;
+  min-width: 24px;
+  padding: 1px 6px;
+  margin: 3px auto 1px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(15, 23, 42, 0.2);
+  color: #0f172a;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.quick-days-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.quick-day-item {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.55rem 0.65rem;
+  background: #f8fafc;
+}
+
+.quick-day-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.45rem;
+}
+
+.quick-day-title {
+  font-weight: 700;
+  font-size: 0.86rem;
+}
+
+.quick-day-preview {
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.code-btns-row {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.qcode-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-weight: 800;
+  font-size: 0.88rem;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.qcode-btn.active-A { background: #c5e0f4; border-color: #2563eb; }
+.qcode-btn.active-C { background: #c6efce; border-color: #16a34a; }
+.qcode-btn.active-L { background: #e8372c; border-color: #b91c1c; color: #ffffff; }
+.qcode-btn.active-I { background: #f3b8d8; border-color: #a21caf; }
+.qcode-btn.active-P { background: #fde68a; border-color: #d97706; }
+
+.qmanual-input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 0.55rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.param-row {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.code-badge {
+  width: 36px;
+  height: 38px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  flex-shrink: 0;
+  border: 1px solid rgba(15, 23, 42, 0.2);
+}
+
+.code-A { background: #c5e0f4; }
+.code-C { background: #c6efce; }
+.code-L { background: #e8372c; color: #ffffff; }
+.code-I { background: #f3b8d8; }
+.code-P { background: #fde68a; }
+
+.audit-box {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-left: 4px solid #16a34a;
+  border-radius: 10px;
+  padding: 0.65rem 0.85rem;
+  margin-bottom: 0.9rem;
+  font-size: 0.82rem;
+}
+
+.audit-box.has-warnings {
+  border-left-color: #e8372c;
+  background: #fef2f2;
+}
+
+.audit-box ul {
+  margin: 0.3rem 0 0 1.1rem;
+}
+
+.emp-edit-trigger {
+  cursor: pointer;
+  text-decoration: underline dotted rgba(15, 23, 42, 0.4);
+}
+
+/* Códigos rápidos A/C/L/I/P y alertas */
+.shift-incapacidad {
+  background: #f3b8d8;
+  color: #4a044e;
+}
+
+.shift-permiso {
+  background: #fde68a;
+  color: #78350f;
+}
+
+.excel-code-tag {
+  display: inline-block;
+  min-width: 24px;
+  padding: 1px 6px;
+  margin: 3px auto 1px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(15, 23, 42, 0.2);
+  color: #0f172a;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.quick-days-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.quick-day-item {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.55rem 0.65rem;
+  background: #f8fafc;
+}
+
+.quick-day-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.45rem;
+}
+
+.quick-day-title {
+  font-weight: 700;
+  font-size: 0.86rem;
+}
+
+.quick-day-preview {
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.code-btns-row {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.qcode-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-weight: 800;
+  font-size: 0.88rem;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.qcode-btn.active-A { background: #c5e0f4; border-color: #2563eb; }
+.qcode-btn.active-C { background: #c6efce; border-color: #16a34a; }
+.qcode-btn.active-L { background: #e8372c; border-color: #b91c1c; color: #ffffff; }
+.qcode-btn.active-I { background: #f3b8d8; border-color: #a21caf; }
+.qcode-btn.active-P { background: #fde68a; border-color: #d97706; }
+
+.qmanual-input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 0.55rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.param-row {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.code-badge {
+  width: 36px;
+  height: 38px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  flex-shrink: 0;
+  border: 1px solid rgba(15, 23, 42, 0.2);
+}
+
+.code-A { background: #c5e0f4; }
+.code-C { background: #c6efce; }
+.code-L { background: #e8372c; color: #ffffff; }
+.code-I { background: #f3b8d8; }
+.code-P { background: #fde68a; }
+
+.audit-box {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-left: 4px solid #16a34a;
+  border-radius: 10px;
+  padding: 0.65rem 0.85rem;
+  margin-bottom: 0.9rem;
+  font-size: 0.82rem;
+}
+
+.audit-box.has-warnings {
+  border-left-color: #e8372c;
+  background: #fef2f2;
+}
+
+.audit-box ul {
+  margin: 0.3rem 0 0 1.1rem;
+}
+
+.emp-edit-trigger {
+  cursor: pointer;
+  text-decoration: underline dotted rgba(15, 23, 42, 0.4);
+}

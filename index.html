@@ -49,6 +49,9 @@
       <div class="admin-actions">
         <button id="newWeekBtn" class="btn-sm btn-primary" type="button">+ Semana</button>
         <button id="manageEmployeesBtn" class="btn-sm btn-secondary" type="button">Empleados</button>
+        <button id="paramsBtn" class="btn-sm btn-secondary" type="button">Códigos A/C</button>
+        <button id="paramsBtn" class="btn-sm btn-secondary" type="button">Códigos A/C</button>
+        <button id="paramsBtn" class="btn-sm btn-secondary" type="button">Códigos A/C</button>
         <button id="editNotesBtn" class="btn-sm btn-secondary" type="button">Notas</button>
         <button id="logoutBtn" class="btn-sm btn-danger" type="button">Salir</button>
       </div>
@@ -63,6 +66,9 @@
     <div id="loadingState" class="state-box">Cargando horarios...</div>
     <div id="emptyState" class="state-box hidden">No hay semanas publicadas todavía.</div>
 
+    <div id="auditBanner" class="audit-box hidden no-print"></div>
+    <div id="auditBanner" class="audit-box hidden no-print"></div>
+    <div id="auditBanner" class="audit-box hidden no-print"></div>
     <section id="scheduleCards" class="cards-grid hidden" aria-label="Horario en tarjetas"></section>
 
     <section id="scheduleTableWrap" class="table-wrap hidden" aria-label="Horario en tabla">
@@ -188,6 +194,37 @@
     </div>
   </div>
 
+  <!-- Modal Edición Rápida 7 Días por Empleado -->
+  <div id="empWeekModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="empWeekTitle">
+    <div class="modal-card modal-tall">
+      <div class="modal-header">
+        <div>
+          <h2 id="empWeekTitle">Editar semana</h2>
+          <p id="empWeekSub" class="modal-subtitle" style="margin:0"></p>
+        </div>
+        <button type="button" class="close-modal" data-close="empWeekModal">&times;</button>
+      </div>
+      <div id="empWeekDays" class="quick-days-list"></div>
+    </div>
+  </div>
+
+  <!-- Modal Parámetros A / C / L / I / P -->
+  <div id="paramsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="paramsTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="paramsTitle">Parámetros A / C / L / I / P</h2>
+        <button type="button" class="close-modal" data-close="paramsModal">&times;</button>
+      </div>
+      <form id="paramsForm" class="form-stack">
+        <div class="param-row"><span class="code-badge code-A">A</span><input type="text" id="paramA" required placeholder="8:30 AM a 3:50 PM"></div>
+        <div class="param-row"><span class="code-badge code-C">C</span><input type="text" id="paramC" required placeholder="3:10 PM a 10:30 PM"></div>
+        <div class="param-row"><span class="code-badge code-L">L</span><input type="text" id="paramL" required placeholder="Libre"></div>
+        <div class="param-row"><span class="code-badge code-I">I</span><input type="text" id="paramI" required placeholder="Incapacidad"></div>
+        <div class="param-row"><span class="code-badge code-P">P</span><input type="text" id="paramP" required placeholder="Permiso"></div>
+        <button type="submit" class="btn-primary full-width">Sincronizar códigos con la semana</button>
+      </form>
+    </div>
+  </div>
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 </body>
 </html>

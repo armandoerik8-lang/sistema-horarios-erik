@@ -9,6 +9,8 @@ const state = {
   currentWeekId: null,
   viewMode: window.innerWidth >= 768 ? 'table' : 'cards',
   selectedArea: 'Todas',
+  shiftCodes: { A: '8:30 AM a 3:50 PM', C: '3:10 PM a 10:30 PM', L: 'Libre', I: 'Incapacidad', P: 'Permiso' },
+  editingEmpWeekId: null,
   editingShift: null
 };
 
@@ -55,6 +57,19 @@ const el = {
   empPosInput: document.getElementById('empPosInput'),
   areaFilterBar: document.getElementById('areaFilterBar'),
   empAreaInput: document.getElementById('empAreaInput'),
+  paramsBtn: document.getElementById('paramsBtn'),
+  auditBanner: document.getElementById('auditBanner'),
+  empWeekModal: document.getElementById('empWeekModal'),
+  empWeekTitle: document.getElementById('empWeekTitle'),
+  empWeekSub: document.getElementById('empWeekSub'),
+  empWeekDays: document.getElementById('empWeekDays'),
+  paramsModal: document.getElementById('paramsModal'),
+  paramsForm: document.getElementById('paramsForm'),
+  paramA: document.getElementById('paramA'),
+  paramC: document.getElementById('paramC'),
+  paramL: document.getElementById('paramL'),
+  paramI: document.getElementById('paramI'),
+  paramP: document.getElementById('paramP'),
   employeesList: document.getElementById('employeesList'),
   notesModal: document.getElementById('notesModal'),
   notesForm: document.getElementById('notesForm'),
@@ -144,9 +159,10 @@ function updateViewToggleUI() {
 }
 
 async function fetchWeeksAndEmployees() {
-  const [weeksRes, empRes] = await Promise.all([
+  const [weeksRes, empRes, setRes] = await Promise.all([
     sb.from('weeks').select('*').order('start_date', { ascending: false }),
-    sb.from('employees').select('*').order('sort_order', { ascending: true }).order('name', { ascending: true })
+    sb.from('employees').select('*').order('sort_order', { ascending: true }).order('name', { ascending: true }),
+    sb.from('app_settings').select('value').eq('key', 'shift_codes').maybeSingle()
   ]);
 
   if (weeksRes.error) throw weeksRes.error;
@@ -154,6 +170,9 @@ async function fetchWeeksAndEmployees() {
 
   state.weeks = weeksRes.data || [];
   state.employees = empRes.data || [];
+  if (setRes && setRes.data && setRes.data.value) {
+    state.shiftCodes = { ...state.shiftCodes, ...setRes.data.value };
+  }
 }
 
 function renderWeekSelector() {
@@ -290,6 +309,110 @@ function getShiftMap() {
   updateViewToggleUI();
 }
 
+function renderQuickWeekDays() {
+  const empId = state.editingEmpWeekId;
+  const week = state.weeks.find((w) => w.id === state.currentWeekId);
+  if (!empId || !week) return;
+  const shiftMap = getShiftMap();
+  const codes = ['A', 'C', 'L', 'I', 'P'];
+
+  el.empWeekDays.innerHTML = DAYS_ES.map((dayName, idx) => {
+    const dt = formatShortDate(addDays(week.start_date, idx));
+    const shift = shiftMap.get(`${empId}_${idx}`);
+    const curCode = shift ? (shift.shift_code || '').toUpperCase() : '';
+    const hrs = shift && shift.shift_label ? calcShiftHours(shift.shift_label) : 0;
+    const preview = shift && shift.shift_label ? `${esc(shift.shift_label)} (${hrs}h)` : 'Sin asignar';
+    const manualVal = shift && !curCode ? esc(shift.shift_label) : '';
+    const btns = codes.map((c) => `<button type="button" class="qcode-btn ${curCode === c ? 'active-' + c : ''}" data-qday="${idx}" data-qcode="${c}">${c}</button>`).join('');
+    return `
+      <div class="quick-day-item">
+        <div class="quick-day-top">
+          <span class="quick-day-title">${dayName} ${dt}</span>
+          <span class="quick-day-preview">${preview}</span>
+        </div>
+        <div class="code-btns-row">
+          ${btns}
+          <input type="text" class="qmanual-input" data-qmanual="${idx}" value="${manualVal}" placeholder="Manual...">
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function openEmpWeekModal(empId) {
+  if (!isAdmin() || !state.currentWeekId) return;
+  const emp = state.employees.find((e) => e.id === empId);
+  const week = state.weeks.find((w) => w.id === state.currentWeekId);
+  if (!emp || !week) return;
+  state.editingEmpWeekId = empId;
+  el.empWeekTitle.textContent = emp.name;
+  el.empWeekSub.textContent = `${emp.area || 'General'} • ${formatWeekLabel(week.start_date)}`;
+  renderQuickWeekDays();
+  openModal(el.empWeekModal);
+}
+
+async function saveQuickShift(dayIndex, code, manualText) {
+  const empId = state.editingEmpWeekId;
+  if (!empId || !state.currentWeekId) return;
+
+  let shift_code = code || '';
+  let shift_label = code ? (state.shiftCodes[code] || '') : (manualText || '').trim();
+  let shift_type = 'normal';
+  if (code === 'L' || /libre/i.test(shift_label)) shift_type = 'off';
+  else if (code === 'I' || code === 'P' || /incapacidad|permiso|vacaciones/i.test(shift_label)) shift_type = 'special';
+
+  if (!shift_label) {
+    await sb.from('shifts').delete().match({ week_id: state.currentWeekId, employee_id: empId, day_index: dayIndex });
+  } else {
+    const { error } = await sb.from('shifts').upsert({
+      week_id: state.currentWeekId,
+      employee_id: empId,
+      day_index: dayIndex,
+      shift_code,
+      shift_label,
+      shift_type,
+      updated_at: new Date().toISOString()
+    }, { onConflict: 'week_id,employee_id,day_index' });
+    if (error) { showToast(error.message); return; }
+  }
+
+  await loadWeekShifts(state.currentWeekId);
+  renderQuickWeekDays();
+}
+
+async function syncShiftCodes() {
+  const updated = {
+    A: el.paramA.value.trim(),
+    C: el.paramC.value.trim(),
+    L: el.paramL.value.trim(),
+    I: el.paramI.value.trim(),
+    P: el.paramP.value.trim()
+  };
+
+  const { error } = await sb.from('app_settings').upsert({
+    key: 'shift_codes',
+    value: updated,
+    updated_at: new Date().toISOString()
+  });
+
+  if (error) { showToast(error.message); return; }
+  state.shiftCodes = updated;
+
+  if (state.currentWeekId) {
+    await Promise.all(
+      Object.entries(updated).map(([code, lbl]) =>
+        sb.from('shifts').update({ shift_label: lbl, updated_at: new Date().toISOString() })
+          .eq('week_id', state.currentWeekId)
+          .eq('shift_code', code)
+      )
+    );
+    await loadWeekShifts(state.currentWeekId);
+  }
+
+  closeModal(el.paramsModal);
+  showToast('Códigos sincronizados');
+}
+
 function openShiftEditor(employeeId, dayIndex) {
   if (!isAdmin() || !state.currentWeekId) return;
   const emp = state.employees.find((e) => e.id === employeeId);
@@ -322,6 +445,7 @@ async function saveShift(label, type) {
       week_id: state.currentWeekId,
       employee_id: employeeId,
       day_index: dayIndex,
+      shift_code: '',
       shift_label: cleanLabel,
       shift_type: type,
       updated_at: new Date().toISOString()
@@ -388,6 +512,10 @@ function setupRealtime() {
         renderEmployeesModalList();
       }
     })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'app_settings' }, async () => {
+      await fetchWeeksAndEmployees();
+      renderSchedule();
+    })
     .subscribe();
 }
 
@@ -450,14 +578,39 @@ function bindEvents() {
     showToast('Sesión cerrada');
   });
 
-  const handleShiftClick = (e) => {
+  const handleScheduleClick = (e) => {
+    const empTrigger = e.target.closest('[data-emp-week]');
+    if (empTrigger) { openEmpWeekModal(empTrigger.dataset.empWeek); return; }
     const target = e.target.closest('[data-emp][data-day]');
-    if (!target) return;
-    openShiftEditor(target.dataset.emp, Number(target.dataset.day));
+    if (target) openShiftEditor(target.dataset.emp, Number(target.dataset.day));
   };
 
-  el.scheduleCards.addEventListener('click', handleShiftClick);
-  el.tableBody.addEventListener('click', handleShiftClick);
+  el.scheduleCards.addEventListener('click', handleScheduleClick);
+  el.tableBody.addEventListener('click', handleScheduleClick);
+
+  el.empWeekDays.addEventListener('click', (e) => {
+    const btn = e.target.closest('.qcode-btn');
+    if (btn) saveQuickShift(Number(btn.dataset.qday), btn.dataset.qcode, '');
+  });
+
+  el.empWeekDays.addEventListener('change', (e) => {
+    const inp = e.target.closest('.qmanual-input');
+    if (inp) saveQuickShift(Number(inp.dataset.qmanual), '', inp.value);
+  });
+
+  el.paramsBtn.addEventListener('click', () => {
+    el.paramA.value = state.shiftCodes.A;
+    el.paramC.value = state.shiftCodes.C;
+    el.paramL.value = state.shiftCodes.L;
+    el.paramI.value = state.shiftCodes.I;
+    el.paramP.value = state.shiftCodes.P;
+    openModal(el.paramsModal);
+  });
+
+  el.paramsForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    syncShiftCodes();
+  });
 
   document.querySelectorAll('.preset-chip').forEach((chip) => {
     chip.addEventListener('click', () => {
@@ -503,6 +656,7 @@ function bindEvents() {
         week_id: created.id,
         employee_id: s.employee_id,
         day_index: s.day_index,
+        shift_code: s.shift_code || '',
         shift_label: s.shift_label,
         shift_type: s.shift_type
       }));
