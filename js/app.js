@@ -517,7 +517,7 @@ function bindEvents() {
       .single();
 
     if (error) {
-      showToast(error.code === '23505' ? 'Esa fecha ya existe' : 'Error al crear semana');
+      showToast(error.code === '23505' ? 'Esa fecha ya existe' : error.message);
       return;
     }
 
@@ -576,7 +576,7 @@ function bindEvents() {
     });
 
     if (error) {
-      showToast('Error al agregar empleado');
+      showToast(error.message);
       return;
     }
 
@@ -655,7 +655,7 @@ async function init() {
     updateAuthUI();
     setupRealtime();
   } catch (err) {
-    el.loadingState.textContent = 'Error de conexión. Verifica tu URL y Anon Key en js/config.js.';
+    el.loadingState.textContent = 'Error BD: ' + (err.message || err);
   }
 }
 
