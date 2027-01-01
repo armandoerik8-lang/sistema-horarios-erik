@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Sistema de horarios Erik</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="apple-touch-icon" href="./icons/icon.svg">
+  <link rel="stylesheet" href="./css/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="./js/config.js" defer></script>
+  <script src="./js/app.js" defer></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-top">
+      <div class="brand">
+        <img src="./icons/icon.svg" alt="" class="brand-icon" width="32" height="32">
+        <div>
+          <h1>Sistema de horarios Erik</h1>
+          <p id="weekRangeLabel" class="subtitle">Cargando horario...</p>
+        </div>
+      </div>
+      <div class="header-actions no-print">
+        <button id="printBtn" class="icon-btn" title="Imprimir o guardar PDF" aria-label="Imprimir o guardar PDF">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        </button>
+        <button id="authBtn" class="icon-btn" title="Acceso Administrador" aria-label="Acceso Administrador">
+          <svg id="lockIcon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="controls-bar no-print">
+      <div class="select-wrap">
+        <label for="weekSelect" class="sr-only">Seleccionar semana</label>
+        <select id="weekSelect" aria-label="Seleccionar semana"></select>
+      </div>
+      <button id="toggleViewBtn" class="btn-outline" type="button">Vista tabla</button>
+    </div>
+
+    <div id="adminToolbar" class="admin-toolbar hidden no-print">
+      <span class="admin-badge">Modo Admin</span>
+      <div class="admin-actions">
+        <button id="newWeekBtn" class="btn-sm btn-primary" type="button">+ Semana</button>
+        <button id="manageEmployeesBtn" class="btn-sm btn-secondary" type="button">Empleados</button>
+        <button id="editNotesBtn" class="btn-sm btn-secondary" type="button">Notas</button>
+        <button id="logoutBtn" class="btn-sm btn-danger" type="button">Salir</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="weekNotesBox" class="notes-banner hidden">
+      <strong>Nota de la semana:</strong> <span id="weekNotesText"></span>
+    </div>
+
+    <div id="loadingState" class="state-box">Cargando horarios...</div>
+    <div id="emptyState" class="state-box hidden">No hay semanas publicadas todavía.</div>
+
+    <section id="scheduleCards" class="cards-grid hidden" aria-label="Horario en tarjetas"></section>
+
+    <section id="scheduleTableWrap" class="table-wrap hidden" aria-label="Horario en tabla">
+      <table id="scheduleTable" class="schedule-table">
+        <thead id="tableHead"></thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <!-- Modal Login Admin -->
+  <div id="loginModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="loginTitle">Modo Administrador</h2>
+        <button type="button" class="close-modal" data-close="loginModal">&times;</button>
+      </div>
+      <form id="loginForm" class="form-stack">
+        <label>Correo electrónico
+          <input type="email" id="loginEmail" required autocomplete="email" placeholder="jefe@ejemplo.com">
+        </label>
+        <label>Contraseña
+          <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="••••••••">
+        </label>
+        <p id="loginError" class="error-msg hidden"></p>
+        <button type="submit" class="btn-primary full-width">Iniciar sesión</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Editar Turno -->
+  <div id="shiftModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="shiftModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="shiftModalTitle">Editar turno</h2>
+        <button type="button" class="close-modal" data-close="shiftModal">&times;</button>
+      </div>
+      <p id="shiftTargetInfo" class="modal-subtitle"></p>
+      <div class="presets-wrap">
+        <button type="button" class="preset-chip" data-label="08:00 - 16:00" data-type="normal">08:00 - 16:00</button>
+        <button type="button" class="preset-chip" data-label="09:00 - 17:00" data-type="normal">09:00 - 17:00</button>
+        <button type="button" class="preset-chip" data-label="10:00 - 18:00" data-type="normal">10:00 - 18:00</button>
+        <button type="button" class="preset-chip" data-label="14:00 - 22:00" data-type="normal">14:00 - 22:00</button>
+        <button type="button" class="preset-chip chip-off" data-label="LIBRE" data-type="off">LIBRE</button>
+        <button type="button" class="preset-chip chip-special" data-label="VACACIONES" data-type="special">VACACIONES</button>
+      </div>
+      <form id="shiftForm" class="form-stack">
+        <label>Horario o estado
+          <input type="text" id="shiftLabelInput" placeholder="Ej: 08:30 - 17:30 o LIBRE">
+        </label>
+        <label>Tipo de etiqueta
+          <select id="shiftTypeSelect">
+            <option value="normal">Turno normal (Azul)</option>
+            <option value="off">Día libre (Gris/Verde)</option>
+            <option value="special">Especial / Permiso (Ámbar)</option>
+          </select>
+        </label>
+        <div class="modal-footer-btns">
+          <button type="button" id="clearShiftBtn" class="btn-outline">Limpiar</button>
+          <button type="submit" class="btn-primary">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Nueva Semana -->
+  <div id="newWeekModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="newWeekTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="newWeekTitle">Crear nueva semana</h2>
+        <button type="button" class="close-modal" data-close="newWeekModal">&times;</button>
+      </div>
+      <form id="newWeekForm" class="form-stack">
+        <label>Fecha de inicio (Lunes)
+          <input type="date" id="newWeekDate" required>
+        </label>
+        <label>Notas opcionales
+          <input type="text" id="newWeekNotes" placeholder="Ej: Horario especial de inventario">
+        </label>
+        <label class="checkbox-row">
+          <input type="checkbox" id="copyPrevWeek" checked>
+          <span>Copiar turnos de la semana seleccionada</span>
+        </label>
+        <div class="modal-footer-btns">
+          <button type="button" id="deleteWeekBtn" class="btn-danger hidden">Eliminar actual</button>
+          <button type="submit" class="btn-primary">Crear semana</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Empleados -->
+  <div id="employeesModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="employeesTitle">
+    <div class="modal-card modal-tall">
+      <div class="modal-header">
+        <h2 id="employeesTitle">Gestionar empleados</h2>
+        <button type="button" class="close-modal" data-close="employeesModal">&times;</button>
+      </div>
+      <form id="addEmployeeForm" class="inline-form">
+        <input type="text" id="empNameInput" required placeholder="Nombre completo">
+        <input type="text" id="empPosInput" placeholder="Cargo (opcional)">
+        <button type="submit" class="btn-primary">Agregar</button>
+      </form>
+      <ul id="employeesList" class="emp-list"></ul>
+    </div>
+  </div>
+
+  <!-- Modal Notas Semana -->
+  <div id="notesModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="notesTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="notesTitle">Notas de la semana</h2>
+        <button type="button" class="close-modal" data-close="notesModal">&times;</button>
+      </div>
+      <form id="notesForm" class="form-stack">
+        <label>Mensaje visible para todo el equipo
+          <textarea id="notesTextarea" rows="3" placeholder="Ej: Recordar llegar 10 min antes el sábado..."></textarea>
+        </label>
+        <button type="submit" class="btn-primary full-width">Guardar nota</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+</body>
+</html>
