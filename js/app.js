@@ -242,49 +242,6 @@ function getShiftMap() {
   return map;
 }
 
-function pillHtml(shift) {
-  if (!shift || !shift.shift_label) {
-    return '<span class="shift-pill shift-empty">—</span>';
-  }
-  const typeClass =
-    shift.shift_type === 'off'
-      ? 'shift-off'
-      : shift.shift_type === 'special'
-        ? 'shift-special'
-        : 'shift-normal';
-  return `<span class="shift-pill ${typeClass}">${esc(shift.shift_label)}</span>`;
-}
-
-function renderSchedule() {
-  el.loadingState.classList.add('hidden');
-  const activeWeek = state.weeks.find((w) => w.id === state.currentWeekId);
-
-  if (!activeWeek) {
-    el.emptyState.classList.remove('hidden');
-    el.weekNotesBox.classList.add('hidden');
-    el.scheduleCards.classList.add('hidden');
-    el.scheduleTableWrap.classList.add('hidden');
-    return;
-  }
-
-  el.emptyState.classList.add('hidden');
-  el.weekRangeLabel.textContent = formatWeekLabel(activeWeek.start_date);
-
-  if (activeWeek.notes && activeWeek.notes.trim()) {
-    el.weekNotesText.textContent = activeWeek.notes;
-    el.weekNotesBox.classList.remove('hidden');
-  } else {
-    el.weekNotesBox.classList.add('hidden');
-  }
-
-  const visibleEmps = getVisibleEmployees();
-  const shiftMap = getShiftMap();
-  const admin = isAdmin();
-
-  if (!visibleEmps.length) {
-    el.scheduleCards.innerHTML = '<div class="state-box">No hay empleados activos. Agrégalos desde el Modo Admin.</div>';
-    el.tableHead.innerHTML = '';
-    el.tableBody.innerHTML = '';
     updateViewToggleUI();
     return;
   }

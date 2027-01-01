@@ -720,3 +720,126 @@ button {
     grid-column: span 2;
   }
 }
+
+/* Estilo Excel Horarios Erik */
+.shift-am {
+  background: #c5e0f4;
+  color: #0f172a;
+}
+
+.shift-pm {
+  background: #c6efce;
+  color: #0f172a;
+}
+
+.shift-libre {
+  background: #e8372c;
+  color: #ffffff;
+}
+
+.preset-chip.chip-am {
+  background: #c5e0f4;
+  border-color: #93c5fd;
+  color: #0f172a;
+}
+
+.preset-chip.chip-pm {
+  background: #c6efce;
+  border-color: #86efac;
+  color: #0f172a;
+}
+
+.preset-chip.chip-libre {
+  background: #e8372c;
+  border-color: #dc2626;
+  color: #ffffff;
+}
+
+.excel-th-row th {
+  background: #f4b942 !important;
+  color: #0f172a !important;
+  font-weight: 700;
+  border-color: #94a3b8;
+}
+
+.excel-th-row th.th-horas {
+  background: #ffff00 !important;
+}
+
+.excel-th-row th.th-faltan {
+  background: #e8372c !important;
+  color: #ffffff !important;
+}
+
+.excel-cell {
+  padding: 0 !important;
+  vertical-align: middle;
+}
+
+.excel-cell-box {
+  display: flex;
+  flex-direction: column;
+  min-height: 48px;
+}
+
+.excel-shift-txt {
+  padding: 0.32rem 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.15);
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.excel-hours-num {
+  padding: 0.18rem 0.35rem;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.td-horas-total {
+  background: #ffff00 !important;
+  color: #0f172a;
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+
+.td-horas-faltan {
+  background: #e8372c !important;
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+
+.card-hours-badge {
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 0.18rem 0.5rem;
+  border-radius: 999px;
+  background: #ffff00;
+  color: #0f172a;
+  border: 1px solid #eab308;
+}
+
+.card-faltan-badge {
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 0.18rem 0.45rem;
+  border-radius: 999px;
+  background: #e8372c;
+  color: #ffffff;
+}
+
+.day-hrs-tag {
+  font-size: 0.72rem;
+  color: #475569;
+  font-weight: 700;
+  margin-left: 0.35rem;
+}
+
+.emp-tint-0 { background: #e6cceb !important; color: #0f172a; }
+.emp-tint-1 { background: #f4ccb4 !important; color: #0f172a; }
+.emp-tint-2 { background: #b4d9f0 !important; color: #0f172a; }
+.emp-tint-3 { background: #a9d26b !important; color: #0f172a; }
